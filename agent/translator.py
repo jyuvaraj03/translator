@@ -3,6 +3,7 @@ from dotenv import load_dotenv
 import os
 from langchain.chat_models import init_chat_model
 from langchain_core.prompts import ChatPromptTemplate
+from agent.logger import logger
 
 PROMPT_TEMPLATE = ChatPromptTemplate([
     ('system', "You are an expert translator. Only give the translation as the output"),
@@ -18,6 +19,6 @@ def _init_model_():
 def invoke(original_text: str, output_language: str, input_language: str = "English", additional_context: str = "None"):
     model = _init_model_()
     prompt = PROMPT_TEMPLATE.invoke({ "original_text": original_text, "input_language": input_language, "output_language": output_language, "additional_context": additional_context })
-    print(prompt)
+    logger.debug(prompt)
     result = model.invoke(prompt)
     return result.content

@@ -6,6 +6,7 @@ from langchain_core.output_parsers import PydanticOutputParser
 from langchain_core.prompts import ChatPromptTemplate
 from pydantic import BaseModel, Field
 from enum import Enum
+from agent.logger import logger
 
 class EvaluationEnum(str, Enum):
     RED = 'red'
@@ -41,12 +42,12 @@ def invoke(original_text: str, translated_text: str, output_language: str, input
        "input_language": input_language,
        "output_language": output_language
     })
-    print("\n\nCorrectness evaluator prompt\n\n")
-    print(prompt)
+    logger.debug("\n\nCorrectness evaluator prompt\n\n")
+    logger.debug(prompt)
     result = model.invoke(prompt)
-    print("\n\nCorrectness evaluator result\n\n")
-    print(result)
-    print(parser.invoke(result))
-    print("\n\nCorrectness evaluator END\n\n")
+    logger.debug("\n\nCorrectness evaluator result\n\n")
+    logger.debug(result)
+    logger.debug(parser.invoke(result))
+    logger.debug("\n\nCorrectness evaluator END\n\n")
     parsed_result = parser.invoke(result)
     return parsed_result
