@@ -5,16 +5,22 @@ from langchain.chat_models import init_chat_model
 from langchain_core.output_parsers import PydanticOutputParser
 from langchain_core.prompts import ChatPromptTemplate
 from pydantic import BaseModel, Field
+from enum import Enum
+
+class EvaluationEnum(str, Enum):
+    RED = 'red'
+    YELLOW = 'yellow'
+    GREEN = 'green'
 
 class CorrectnessEvaluation(BaseModel):
-    rating: str = Field(description="Rating of the correctness of the translation on a scale of 1-100.")
-    what_went_wrong: str = Field(description="If the correctness rating is not 100, then explain why")
+    evaluation: EvaluationEnum = Field(description="Evaluation of the translation. If the translation conveys the original meaning 100% accurately, then output green. If it could be tweaked with some suggestion, then output yellow. If it is untranslatable (with complete confidence) then output red.")
+    what_went_wrong: str = Field(description="If the evaluation is not green, then explain why and how to improve")
 
 parser = PydanticOutputParser(pydantic_object=CorrectnessEvaluation)
 
 PROMPT_TEMPLATE = ChatPromptTemplate(
     messages=[
-        ('system', "You are an expert translator and you're tasked with evaluating the accuracy of the translation.\n{format_instructions}"),
+        ('system', "You are an expert translator and you're tasked with evaluating the confidence of the translation. Consider homonyms, polysemy, subject, verb, object structure and other common translation pitfalls while evaluating the confidence.\n{format_instructions}"),
         ('user', "Original text ({input_language}): \"{original_text}\". Translated text ({output_language}): \"{translated_text}\"")
     ],
     input_variables=["input_language", "original_text", "output_language", "translated_text"],
@@ -40,4 +46,7 @@ def invoke(original_text: str, translated_text: str, output_language: str, input
     result = model.invoke(prompt)
     print("\n\nCorrectness evaluator result\n\n")
     print(result)
-    return result.content
+    print(parser.invoke(result))
+    print("\n\nCorrectness evaluator END\n\n")
+    parsed_result = parser.invoke(result)
+    return parsed_result
