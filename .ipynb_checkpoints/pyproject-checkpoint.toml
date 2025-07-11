@@ -1,0 +1,15 @@
+[project]
+name = "translator"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+    "dotenv>=0.9.9",
+    "ipython>=8.18.1",
+    "langchain[groq]>=0.3.26",
+    "langgraph>=0.5.1",
+    "langsmith[pytest]>=0.4.4",
+    "openevals>=0.1.0",
+    "pillow>=11.3.0",
+]

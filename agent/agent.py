@@ -1,3 +1,4 @@
+import re
 from typing_extensions import TypedDict
 from langgraph.graph import StateGraph, START, END
 import agent.translator as translator
@@ -37,18 +38,33 @@ def show_graph(graph):
 
 def conditional_router(state: State):
     if state["retries"] > MAX_TRANSLATION_RETRIES or state["correctness_evaluation"].evaluation != correctness_evaluator.EvaluationEnum.YELLOW:
-        return END
+        return "formatter"
     else:
-        return "translate_english_to_other"
+        return "translator"
+    
+def check_and_fix_formatting(state: State):
+    original_text = state["original_text"]
+    translated_text = state["translated_text"]
+    quoted_str_pattern = r'".+"'
+    if not (re.search(quoted_str_pattern, original_text) and re.search(quoted_str_pattern, translated_text)):
+        return { "translated_text": state["translated_text"].strip('"') }
+    return {}
 
 graph_builder = StateGraph(State)
 
-graph_builder.add_node("translate_english_to_other", translate_english_to_other)
-graph_builder.add_node("correctness_rater", rate_correctness)
+graph_builder.add_node("translator", translate_english_to_other)
 
-graph_builder.add_edge(START, "translate_english_to_other")
-graph_builder.add_edge("translate_english_to_other", "correctness_rater")
+graph_builder.add_edge(START, "translator")
+graph_builder.add_edge("translator", END)
+
+graph_builder.add_node("translator", translate_english_to_other)
+graph_builder.add_node("correctness_rater", rate_correctness)
+graph_builder.add_node("formatter", check_and_fix_formatting)
+
+graph_builder.add_edge(START, "translator")
+graph_builder.add_edge("translator", "correctness_rater")
 graph_builder.add_conditional_edges("correctness_rater", conditional_router)
+graph_builder.add_edge("formatter", END)
 
 # TODO: Avoid returning a primitive
 def extract_translation(result: State):
@@ -56,7 +72,7 @@ def extract_translation(result: State):
         return result["translated_text"]
     else:
         return ""
-        
+
 def invoke(original_text: str, output_language: str):
     graph = graph_builder.compile()
     result = graph.invoke({ 

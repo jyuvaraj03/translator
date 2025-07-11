@@ -14,7 +14,7 @@ class EvaluationEnum(str, Enum):
     GREEN = 'green'
 
 class CorrectnessEvaluation(BaseModel):
-    evaluation: EvaluationEnum = Field(description="Evaluation of the translation. If the translation conveys the original meaning 100% accurately, then output green. If it could be tweaked with some suggestion, then output yellow. If it is untranslatable (with complete confidence) then output red.")
+    evaluation: EvaluationEnum = Field(description="Evaluation of the translation. If the translation conveys the original meaning 100% accurately, then output green. If it could be tweaked with some suggestion, then output yellow. If it is not translatable without additional context then output red.")
     what_went_wrong: str = Field(description="If the evaluation is not green, then explain why and how to improve")
 
 parser = PydanticOutputParser(pydantic_object=CorrectnessEvaluation)

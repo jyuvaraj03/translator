@@ -1,7 +1,7 @@
 from agent import agent
 import yaml
 
-with open('data/en.half.yml', 'r') as file:
+with open('data/en.yml', 'r') as file:
     english_locale_data = yaml.safe_load(file).get('en')
 
 output_languages = {
@@ -16,5 +16,5 @@ for code, language in output_languages.items():
         output_locale_datas[code][key] = translated_text
 
 print(output_locale_datas)
-with open('data/other.half.yml', 'w') as file:
+with open('data/other.yml', 'w') as file:
     yaml.dump(output_locale_datas, file, allow_unicode=True, width=float('inf'))

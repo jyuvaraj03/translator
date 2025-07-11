@@ -100,7 +100,7 @@ def experiment():
         evaluators=[
             correctness_evaluator,
         ],
-        experiment_prefix="first-eval-in-langsmith",
+        experiment_prefix="translator-eval",
         max_concurrency=2,
     )
     print(experiment_results)
