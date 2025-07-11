@@ -1,13 +1,15 @@
-import getpass
 from dotenv import load_dotenv
 import os
 from langchain.chat_models import init_chat_model
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import PydanticOutputParser
 from .definitions import TranslationEvaluation
+from .utils import ModelManager
 
 
 class TranslationEvaluator:
+    MODEL_NAME = "llama-3.3-70b-versatile"
+
     parser = PydanticOutputParser(pydantic_object=TranslationEvaluation)
 
     PROMPT_TEMPLATE = ChatPromptTemplate(
@@ -20,16 +22,8 @@ class TranslationEvaluator:
     )
 
     def __init__(self):
-        self._load_environment()
-        self.model = self._initialize_model()
-
-    def _load_environment(self):
-        load_dotenv()
-        if not os.environ.get("GROQ_API_KEY"):
-            os.environ["GROQ_API_KEY"] = getpass.getpass("Enter API key for Groq: ")
-
-    def _initialize_model(self):
-        return init_chat_model("llama-3.3-70b-versatile", model_provider="groq")
+        self.model_manager = ModelManager(self.MODEL_NAME)
+        self.model = self.model_manager.initialize_model()
 
     def evaluate(self, original_text: str, translated_text: str, output_language: str, input_language: str):
         prompt = self.PROMPT_TEMPLATE.invoke({
