@@ -7,7 +7,10 @@ from langsmith import Client
 from langchain_core.prompts import ChatPromptTemplate
 from langchain.chat_models import init_chat_model
 from openevals.llm import create_llm_as_judge
+from .utils import ModelManager
 
+
+MODEL_NAME = "llama-3.3-70b-versatile"
 SYSTEM_PROMPT = """
 You are an expert at comparing two translations to determine if they convey the same meaning, tone, and intent. Your task is to assess whether the provided translation is close enough to the reference translation, according to semantic fidelity and linguistic appropriateness.
 
@@ -68,10 +71,8 @@ def target(inputs: dict):
     return { "translated_text": translated_text }
 
 def _init_model_():
-    load_dotenv()
-    if not os.environ.get("GROQ_API_KEY"):
-      os.environ["GROQ_API_KEY"] = getpass.getpass("Enter API key for Groq: ")
-    return init_chat_model("llama-3.3-70b-versatile", model_provider="groq")
+    model_manager = ModelManager(MODEL_NAME)
+    return model_manager.initialize_model()
 
 def correctness_evaluator(inputs: dict, outputs: dict, reference_outputs: dict):
     prompt = ChatPromptTemplate([
@@ -84,7 +85,7 @@ def correctness_evaluator(inputs: dict, outputs: dict, reference_outputs: dict):
         feedback_key="correctness",
         judge=_init_model_()
     )
-    
+
     eval_result = evaluator(
         inputs=inputs,
         outputs=outputs,

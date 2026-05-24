@@ -15,8 +15,6 @@ class TranslationGraph:
         self.graph_builder = StateGraph(State)
         self._build_graph()
 
-        pass
-    
     def _build_graph(self):
         self.graph_builder.add_node("translator", self._translate_english_to_other)
         self.graph_builder.add_node("correctness_rater", self._rate_translation)
@@ -29,7 +27,7 @@ class TranslationGraph:
 
     def _extract_additional_context(self, state: State):
         if not state.get("translation_evaluation"): return "None"
-     
+
         return state["translation_evaluation"].what_went_wrong
 
     def _translate_english_to_other(self, state: State):
@@ -43,21 +41,12 @@ class TranslationGraph:
 
         return { "translation_evaluation": result }
 
-    def show(self):
-        from PIL import Image
-        import io
-
-        graph = self._compile()
-        png_data = graph.get_graph().draw_mermaid_png()
-        image = Image.open(io.BytesIO(png_data))
-        image.show()
-
     def _conditional_router(self, state: State):
         if state["retries"] > self.MAX_TRANSLATION_RETRIES or state["translation_evaluation"].evaluation != EvaluationEnum.YELLOW:
             return "formatter"
         else:
             return "translator"
-        
+
     def _check_and_fix_formatting(self, state: State):
         original_text = state["original_text"]
         translated_text = state["translated_text"]
@@ -65,7 +54,7 @@ class TranslationGraph:
         if not (re.search(quoted_str_pattern, original_text) and re.search(quoted_str_pattern, translated_text)):
             return { "translated_text": state["translated_text"].strip('"') }
         return {}
-    
+
     @functools.cache
     def _compile(self):
         return self.graph_builder.compile()        
