@@ -1,17 +1,17 @@
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import PydanticOutputParser
-from .definitions import AmbiguityEvaluation
+from .definitions import AmbiguityReport
 from .utils import ModelManager
 
 
 class AmbiguityDetector:
     MODEL_NAME = "llama-3.3-70b-versatile"
 
-    parser = PydanticOutputParser(pydantic_object=AmbiguityEvaluation)
+    parser = PydanticOutputParser(pydantic_object=AmbiguityReport)
 
     PROMPT_TEMPLATE = ChatPromptTemplate(
         messages=[
-            ('system', "You are an expert translator and you're tasked with evaluating the ambiguity of the translation. Consider homonyms, polysemy, subject, verb, object structure and other common translation pitfalls while evaluating the confidence.\n{format_instructions}"),
+            ('system', "You are a very cautious expert translator and you're tasked with evaluating the ambiguity of the translation from the original text to the translated text. Consider homonyms, polysemy, subject, verb, object structure and other common translation pitfalls while evaluating the confidence.\n{format_instructions}"),
             ('user', "Original text ({input_language}): \"{original_text}\".\nContext about original text: \"{user_provided_context}\".\nTranslated text ({output_language}): \"{translated_text}\"")
         ],
         input_variables=["input_language", "original_text", "output_language", "translated_text", "user_provided_context"],

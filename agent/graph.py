@@ -1,8 +1,7 @@
 import functools
 import re
 from langgraph.graph import StateGraph, START, END
-from .definitions import EvaluationEnum, State
-from .evaluator import TranslationEvaluator
+from .definitions import ReportEnum, State
 from .ambiguity_detector import AmbiguityDetector
 from .translator import Translator
 
@@ -27,15 +26,10 @@ class TranslationGraph:
         self.graph_builder.add_conditional_edges("ambiguity_detector", self._conditional_router)
         self.graph_builder.add_edge("formatter", END)
 
-    def _extract_additional_context(self, state: State):
-        if not state.get("translation_evaluation"): return "None"
-
-        return state["translation_evaluation"].what_went_wrong
-
     def _extract_translator_comment(self, state: State):
-        if not state.get("ambiguity_evaluation"): return "None"
+        if not state.get("ambiguity_report"): return "None"
 
-        return state["ambiguity_evaluation"].translator_comment
+        return state["ambiguity_report"].translator_comment
 
     def _translate_english_to_other(self, state: State):
         translator = Translator()
@@ -51,12 +45,12 @@ class TranslationGraph:
         return { "translation_result": result, "retries": state.get("retries", 0) + 1 }
 
     def _detect_ambiguity(self, state: State):
-        ambiguity_evaluation = self.ambiguity_detector.detect(original_text=state["original_text"], translated_text=state["translation_result"].translated_text, output_language=state["output_language"], input_language="English", user_provided_context=state["user_provided_context"])
+        ambiguity_report = self.ambiguity_detector.detect(original_text=state["original_text"], translated_text=state["translation_result"].translated_text, output_language=state["output_language"], input_language="English", user_provided_context=state["user_provided_context"])
 
-        return { "ambiguity_evaluation": ambiguity_evaluation }
+        return { "ambiguity_report": ambiguity_report }
 
     def _conditional_router(self, state: State):
-        if state["retries"] > self.MAX_TRANSLATION_RETRIES or state["ambiguity_evaluation"].evaluation != EvaluationEnum.YELLOW:
+        if state["retries"] > self.MAX_TRANSLATION_RETRIES or state["ambiguity_report"].signal != ReportEnum.YELLOW:
             return "formatter"
         else:
             return "translator"
@@ -75,14 +69,15 @@ class TranslationGraph:
 
     def invoke(self, original_text: str, output_language: str, user_provided_context: str):
         compiled_graph = self._compile()
-        result = compiled_graph.invoke({ 
+        normalized_user_provided_context = user_provided_context or "DID NOT PROVIDE"
+        result = compiled_graph.invoke({
             "original_text": original_text,
             "output_language": output_language,
-            "user_provided_context": user_provided_context
+            "user_provided_context": normalized_user_provided_context
         })
 
         translator_comment = ""
-        if result["ambiguity_evaluation"].evaluation != EvaluationEnum.GREEN:
+        if result["ambiguity_report"].signal != ReportEnum.GREEN:
             translator_comment = self._extract_translator_comment(result)
 
         return { "translated_text": result["formatted_translated_text"], "translator_comment": translator_comment }

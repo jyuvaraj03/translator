@@ -23,7 +23,7 @@ class Translator:
         self.model_manager = ModelManager(self.MODEL_NAME)
         self.model = self.model_manager.initialize_model()
 
-    def translate(self, original_text: str, output_language: str, input_language: str = "English", user_provided_context: str = "None", translator_comment: str = "None"):
+    def translate(self, original_text: str, output_language: str, input_language: str = "English", user_provided_context: str = "DID NOT PROVIDE", translator_comment: str = "DID NOT PROVIDE"):
         prompt = self.PROMPT_TEMPLATE.invoke({
             "original_text": original_text,
             "input_language": input_language,
