@@ -5,7 +5,8 @@ from .utils import ModelManager
 
 
 class AmbiguityDetector:
-    MODEL_NAME = "llama-3.3-70b-versatile"
+    # MODEL_NAME = "llama-3.3-70b-versatile"
+    MODEL_NAME = "gemini-3.1-flash-lite"
 
     parser = PydanticOutputParser(pydantic_object=AmbiguityReport)
 
