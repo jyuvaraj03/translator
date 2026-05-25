@@ -5,6 +5,7 @@ from langsmith import Client
 from langchain_core.prompts import ChatPromptTemplate
 from openevals.llm import create_llm_as_judge
 from agent.utils import ModelManager
+import math, time
 
 
 MODEL_NAME = "gemini-2.5-flash"
@@ -77,8 +78,13 @@ def _init_model_():
     model_manager = ModelManager(MODEL_NAME)
     return model_manager.initialize_model()
 
+def _is_ambiguous(outputs: dict, reference_outputs: dict):
+    return reference_outputs['translator_comment'] or outputs['translator_comment']
 
-def correctness_evaluator(inputs: dict, outputs: dict, reference_outputs: dict):
+def is_correct(inputs: dict, outputs: dict, reference_outputs: dict):
+    if _is_ambiguous(outputs, reference_outputs):
+        return False
+
     print("correctness_evaluator kwargs")
     print(inputs)
     print(outputs)
@@ -99,7 +105,7 @@ def correctness_evaluator(inputs: dict, outputs: dict, reference_outputs: dict):
 
     evaluator = create_llm_as_judge(
         prompt=prompt,
-        feedback_key="correctness",
+        feedback_key="is_correct",
         judge=_init_model_()
     )
 
@@ -112,13 +118,25 @@ def correctness_evaluator(inputs: dict, outputs: dict, reference_outputs: dict):
     )
     return eval_result
 
-def conditional_evaluator(inputs: dict, outputs: dict, reference_outputs: dict):
+def has_translator_comment(inputs: dict, outputs: dict, reference_outputs: dict):
     # when translator comment is present on the reference output, the translation could be ambiguous.
     # so only check whether the both output and reference output contain a translator comment
-    if reference_outputs['translator_comment'] or outputs['translator_comment']:
-        return bool(reference_outputs['translator_comment']) and bool(outputs['translator_comment'])
 
-    return correctness_evaluator(inputs, outputs, reference_outputs)
+    if not _is_ambiguous(outputs, reference_outputs):
+        return False
+
+    return bool(reference_outputs['translator_comment']) and bool(outputs['translator_comment'])
+
+def calculate_consolidated_score(feedback_stats: dict) -> float:
+    if not feedback_stats:
+        return float('nan')
+
+    print("\n\nCalculating\n")
+    print(feedback_stats)
+    correctness_score = feedback_stats.get('is_correct', {}).get('avg', 0)
+    translator_comment_presence_score = feedback_stats.get('has_translator_comment', {}).get('avg', 0)
+
+    return correctness_score + translator_comment_presence_score
 
 def experiment():
     client = Client()
@@ -127,13 +145,33 @@ def experiment():
         data="4556224b-a0f8-482b-a9fe-1a86e9827ed8",
         # data="28b7af39-f8bb-4e59-a93a-253d7e031fc1",
         evaluators=[
-            conditional_evaluator,
+            is_correct,
+            has_translator_comment,
         ],
         experiment_prefix="translator-eval",
         max_concurrency=2,
     )
     print(experiment_results)
 
+    time.sleep(10)
+    results = client.get_experiment_results(
+        name=experiment_results.experiment_name,
+    )
+
+    print('gotten reuslt')
+    print(results)
+
+    # 3. Process the results exactly as shown in the documentation
+    for example_with_runs in results['examples_with_runs']:
+        for run in example_with_runs.runs:
+            if run.feedback_stats:
+                score = calculate_consolidated_score(run.feedback_stats)
+                if not math.isnan(score):
+                    client.create_feedback(
+                        run_id=run.id,
+                        key="whole_correctness_evaluation",
+                        score=float(score)
+                    )
 
 if __name__ == "__main__":
     load_dotenv()
