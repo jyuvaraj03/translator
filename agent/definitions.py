@@ -13,15 +13,14 @@ class AmbiguityReport(BaseModel):
     translator_comment: str = Field(description="If the signal is not green, then explain why and how to improve")
 
 class TranslationOutput(BaseModel):
-    translated_text: str = Field(description="The exact translated text without additional information")
+    raw_translated_text: str = Field(description="The exact translated text without additional information")
 
 class State(TypedDict):
     original_text: str
     output_language: str
+    raw_translated_text: str
     translated_text: str
-    formatted_translated_text: str
     translator_comment: str
     user_provided_context: str
     ambiguity_report: AmbiguityReport
     translation_result: TranslationOutput
-    retries: int
