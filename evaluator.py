@@ -9,7 +9,7 @@ import math
 import time
 
 
-MODEL_NAME = "gemini-2.5-flash"
+MODEL_NAME = "gemini-3.5-flash"
 SYSTEM_PROMPT = """
 You are an expert at comparing two translations to determine if they convey the same meaning, tone, and intent. Your task is to assess whether the provided translation is close enough to the reference translation, according to semantic fidelity and linguistic appropriateness.
 
@@ -84,10 +84,6 @@ def _init_model_():
     return model_manager.initialize_model()
 
 
-def _is_ambiguous(outputs: dict, reference_outputs: dict):
-    return reference_outputs['translator_comment'] or outputs['translator_comment']
-
-
 def is_correct(inputs: dict, outputs: dict, reference_outputs: dict):
     prompt = ChatPromptTemplate(messages=[
         ("system", SYSTEM_PROMPT),
@@ -139,23 +135,9 @@ def calculate_consolidated_score(feedback_stats: dict) -> float:
     return (0.7 * correctness_score) + (0.3 * translator_comment_presence_score)
 
 
-def experiment():
-    client = Client()
-    experiment_results = client.evaluate(
-        target,
-        data="56535094-8b76-44da-8084-81b1757bf734",
-        evaluators=[
-            is_correct,
-            matches_translator_comment
-        ],
-        experiment_prefix="translator-eval",
-        max_concurrency=2,
-    )
-    print(experiment_results)
-
-    time.sleep(10)
+def run_post_evaluation_feedback(client, experiment_name):
     results = client.get_experiment_results(
-        name=experiment_results.experiment_name,
+        name=experiment_name,
     )
 
     print(results)
@@ -170,6 +152,25 @@ def experiment():
                         key="composite_score",
                         score=float(score)
                     )
+
+
+def experiment():
+    client = Client()
+    experiment_results = client.evaluate(
+        target,
+        data="56535094-8b76-44da-8084-81b1757bf734",
+        evaluators=[
+            is_correct,
+            # matches_translator_comment
+        ],
+        experiment_prefix="translator-eval",
+        max_concurrency=2,
+    )
+    print(experiment_results)
+
+    time.sleep(10)
+
+    run_post_evaluation_feedback(client, experiment_results.experiment_name)
 
 
 if __name__ == "__main__":
