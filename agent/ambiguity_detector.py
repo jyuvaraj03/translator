@@ -5,7 +5,7 @@ from .utils import ModelManager
 
 
 class AmbiguityDetector:
-    MODEL_NAME = "gemini-3.1-flash-lite"
+    MODEL_NAME = "gemini-2.5-flash-lite"
 
     parser = PydanticOutputParser(pydantic_object=AmbiguityReport)
 
