@@ -43,7 +43,7 @@ class TranslationGraph:
     def _detect_ambiguity(self, state: State):
         ambiguity_report = self.ambiguity_detector.detect(original_text=state["original_text"], raw_translated_text=state["translation_result"].raw_translated_text, output_language=state["output_language"], input_language="English", user_provided_context=state["user_provided_context"])
 
-        result = { "ambiguity_report": ambiguity_report }
+        result = { "ambiguity_report": ambiguity_report, "translator_comment": None }
         if ambiguity_report.signal != ReportEnum.GREEN:
             result = result | { "translator_comment": ambiguity_report.translator_comment }
         return result
