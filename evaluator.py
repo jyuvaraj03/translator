@@ -20,6 +20,7 @@ A correct answer:
 - May use different phrasing, synonyms, or sentence structure as long as the meaning remains unchanged
 - Maintains appropriate tone, register, and formality for the context
 - Is fluent and grammatically correct in the target language
+- Uses the same polite/informal imperatives or pronouns as the reference translation
 
 An incorrect answer:
 - Omits, adds, or changes important meaning (e.g. negation, quantity, relationships)
@@ -27,6 +28,7 @@ An incorrect answer:
 - Uses incorrect tone or register that alters the communicative intent
 - Contains major grammatical or fluency issues that impede understanding
 - Wraps the translation in an extra quotes when it wasn't present in the original text
+- Uses an impolite imperative or pronoun when the reference translation contains a polite imperative and vice versa
 </Rubric>
 
 <Instructions>
@@ -107,7 +109,7 @@ def is_correct(inputs: dict, outputs: dict, reference_outputs: dict):
         original_text=inputs.get("original_text"),
         output_language=inputs.get("output_language"),
         user_provided_context=inputs.get(
-            "user_provided_context") or "DID NOT PROVIDE",
+            "user_provided_context") or "No context provided",
         translated_text=outputs.get("translated_text"),
         reference_translated_text=reference_outputs.get("translated_text")
     )
@@ -161,7 +163,7 @@ def experiment():
         data="56535094-8b76-44da-8084-81b1757bf734",
         evaluators=[
             is_correct,
-            # matches_translator_comment
+            matches_translator_comment
         ],
         experiment_prefix="translator-eval",
         max_concurrency=2,

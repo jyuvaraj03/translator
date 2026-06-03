@@ -62,7 +62,7 @@ class TranslationGraph:
 
     def invoke(self, original_text: str, output_language: str, user_provided_context: str):
         compiled_graph = self._compile()
-        normalized_user_provided_context = user_provided_context or "DID NOT PROVIDE"
+        normalized_user_provided_context = user_provided_context or "No context provided"
         result = compiled_graph.invoke({
             "original_text": original_text,
             "output_language": output_language,
